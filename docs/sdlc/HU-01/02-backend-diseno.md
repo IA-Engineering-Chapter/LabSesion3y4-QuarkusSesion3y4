@@ -21,7 +21,7 @@ El campo acepta `null` o una cadena que cumple `^\+?[0-9]{7,15}$`. Al crear o ed
 Añadir:
 
 ```java
-@Column(name = "phone", length = 16)
+@Column(length = 16)
 private String phone;
 ```
 
@@ -34,28 +34,26 @@ No se modifica la auditoría `createdAt`/`updatedAt`.
 Añadir `phone` después de `email`, antes de las fechas de auditoría:
 
 ```java
-@Pattern(
-        regexp = "^\\+?[0-9]{7,15}$",
-        message = "El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones"
-)
-@Size(max = 16)
+@Pattern(regexp = "^\\+?[0-9]{7,15}$",
+        message = "El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones")
 String phone,
 ```
 
-`@Pattern` no rechaza `null`, por lo que el campo puede omitirse o valer `null`. Para que `""` llegue al mapper como `null`, el servicio normaliza primero el valor:
+`@Pattern` no rechaza `null`, por lo que el campo puede omitirse o valer `null`. No se añade `@Size`: el patrón ya limita la longitud a 16 y un segundo mensaje no estaría en el contrato.
+
+`""` se convierte en `null` en el constructor compacto del record. `@Valid` se ejecuta en el controller, antes del service: si la conversión se hiciera allí, `@Pattern` ya habría respondido 400.
 
 ```java
-private static String normalizePhone(String phone) {
-    if (phone == null || phone.isBlank()) {
-        return null;
+public CustomerDto {
+    if (phone != null && phone.isEmpty()) {
+        phone = null;
     }
-    return phone;
 }
 ```
 
-Como solo espacios deben producir error, no se usa `trim()` para un valor no vacío: el contrato solo permite limpiar cadenas vacías y debe rechazar espacios internos o finales.
+Se usa `isEmpty()` y no `isBlank()` ni `trim()`: un texto con solo espacios, o con espacios al final, es un error 400 según el contrato.
 
-Mantener los constructores existentes para compatibilidad con el código actual. Crear o mantener un constructor sin `phone` que lo deje en `null`:
+Se mantiene el constructor sin teléfono ni fechas, para compatibilidad con el código actual:
 
 ```java
 public CustomerDto(Long id, String name, String lastName, String email) {
@@ -63,7 +61,7 @@ public CustomerDto(Long id, String name, String lastName, String email) {
 }
 ```
 
-El orden definitivo debe adaptarse al estilo real del record y a sus fechas:
+Orden de los componentes:
 
 ```text
 (id, name, lastName, email, phone, createdAt, updatedAt)
@@ -83,21 +81,7 @@ No requiere cambios. Las consultas existentes devuelven `Customer` completo y el
 
 ### Service: `CustomerServiceImpl`
 
-En `create` y `update`, normalizar `phone` antes de la validación o persistencia. Como el record debe ser compartido para los endpoints:
-
-```java
-CustomerDto normalized = new CustomerDto(
-        dto.id(),
-        dto.name(),
-        dto.lastName(),
-        dto.email(),
-        normalizePhone(dto.phone()),
-        dto.createdAt(),
-        dto.updatedAt()
-);
-```
-
-Después se usa `normalized` para comprobar duplicados, convertir y persistir/actualizar.
+No requiere cambios: el DTO ya llega con `phone` normalizado.
 
 La actualización de un cliente existente usa el valor enviado: si falta `phone`, es `null` y el mapper borra el anterior. No hay fusión parcial.
 
@@ -136,7 +120,7 @@ La columna puede ser nula para que los clientes existentes sigan funcionando sin
 - Lectura: `GET` sigue admitiendo los roles `user` y `admin`.
 - Escritura: `POST` y `PUT` siguen requiriendo `admin`.
 - CSRF: POST y PUT siguen exigiendo `X-CSRF-TOKEN`.
-- No se guardan teléfonos ni se aplica una normalización distinta a la descrita.
+- No se aplica al teléfono ninguna normalización distinta a la descrita.
 - `phone` no contiene datos secretos ni se registra en el log.
 - Bean Validation devuelve el catálogo existente `ErrorDto` con `errors.phone`.
 - Se rechaza cualquier cadena que no sea `null`, `""`, o coincida con el patrón completo.
@@ -167,25 +151,27 @@ La columna puede ser nula para que los clientes existentes sigan funcionando sin
 1. Agregar `phone` a `Customer` y sus getters/setters.
 2. Agregar `phone` al record `CustomerDto`, el patrón y el constructor compatible.
 3. Propagar `phone` en `CustomerMapper`.
-4. Normalizar `phone` a `null` en `create` y `update`.
+4. Normalizar `""` a `null` en el constructor compacto de `CustomerDto`.
 5. Agregar la columna en la base de datos antes de validar con `validate`.
 6. Actualizar tests de service y controller con la matriz anterior.
 7. Ejecutar tests y recoger el resultado real.
 
 ## 7. Evidencia
 
-Ejecución: pendiente.
-
-Comando previsto:
+Ejecutado el 2026-12-21 con Podman, contra un `postgres:18` temporal de Dev Services:
 
 ```bash
-./mvnw test
+DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true ./mvnw test
 ```
 
-Con Podman:
-
-```bash
-DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock ./mvnw test
+```text
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 -- AuthFlowTest
+Tests run: 39, Failures: 0, Errors: 0, Skipped: 0 -- CustomerControllerTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 -- UserControllerTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0 -- CustomerServiceTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- UserServiceTest
+Tests run: 82, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
 ```
 
-Resultado: pendiente hasta ejecutar y registrar la salida real.
+Pendiente: aplicar la columna `phone` en Supabase (sección 3) antes de desplegar.
