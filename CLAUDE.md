@@ -103,9 +103,19 @@ exceptions/    GlobalExceptionMapper (todo error es ErrorDto) y EmptyErrorRespon
 | Skill | Ubicación | Propósito |
 |---|---|---|
 | `quarkus-best-practices` | `.claude/skills/quarkus-best-practices/` | Genera el proyecto desde code.quarkus.io (Java 25, Maven, Quarkus LTS >= 3.40.1, jar) y crea o modifica sus capas: controllers, services (interface + Impl), repositories Panache, entities, DTO record, mappers y manejo global de errores (`GlobalExceptionMapper` + `ErrorDto`). Agrega bajo demanda Panache + PostgreSQL (`add-persistence`) y seguridad con JWT en cookie HttpOnly, roles y CSRF (`add-security`). |
+| `reqflow-api` | `.claude/skills/reqflow-api` → `.agents/skills/reqflow-api/SKILL.md` | Contrato: fija endpoints, esquemas, errores y roles antes de escribir código. Deja `01-api-contrato.md`. |
+| `reqflow-backend` | `.claude/skills/reqflow-backend` → `.agents/skills/reqflow-backend/SKILL.md` | Diseño e implementación del backend Quarkus a partir del contrato aprobado. Deja `02-backend-diseno.md` y el código. |
+| `reqflow-frontend` | `.claude/skills/reqflow-frontend` → `.agents/skills/reqflow-frontend/SKILL.md` | Diseño e implementación del frontend React: estados de UI y su componente. Deja `03-frontend-estados.md` y el código. |
+| `reqflow-test` | `.claude/skills/reqflow-test` → `.agents/skills/reqflow-test/SKILL.md` | Validación: matriz requisito → escenario → prueba → evidencia. Deja `04-test-matriz.md`. |
+| `reqflow-docs-review` | `.claude/skills/reqflow-docs-review` → `.agents/skills/reqflow-docs-review/SKILL.md` | Registro y decisión final: decisiones, runbook, hallazgos y aprobación. Deja `05-decision.md`. |
 
-La carpeta es un symlink a `../2-quarkus-arc/.claude/skills/quarkus-best-practices`, la única
-fuente de la verdad: cualquier cambio al skill se hace en `2-quarkus-arc`, nunca copiando archivos aquí.
+Los `reqflow-*` son los Templates del SDLC de ReqFlow. Se ejecutan solo cuando el usuario los pide
+(`/reqflow-api HU-01`) y sus artefactos van en `docs/sdlc/HU-XX/` del repositorio del backend. Vienen de
+`IA-Engineering-Chapter/reqflow-skills` (versión fijada en `skills-lock.json`): se cambian allí y se
+actualizan con `npx skills update`, nunca editando la copia instalada.
+
+`quarkus-best-practices` está versionada en este repositorio: sus cambios se hacen directamente en
+`.claude/skills/quarkus-best-practices/`.
 
 ## Skill trigger rules
 
