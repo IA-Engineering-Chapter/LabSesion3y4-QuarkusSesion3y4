@@ -135,3 +135,6 @@ nuevo y difiere de esta API; aquí no apliques de ella:
 - Para seguridad (login, usuarios, roles, JWT, CSRF) no hay skill: sigue la sección Seguridad de este archivo y el código de `security/`, `AuthController` y `AuthFlowTest`.
 - Antes de escribir una capa, lee un recurso existente (`Customer`) y las convenciones de este archivo; `references/layer-templates.md` de la skill es solo un apoyo.
 - Para ejecutar la aplicación localmente usa siempre `./mvnw quarkus:dev`.
+- Usa un Template `reqflow-*` solo cuando el usuario pida una fase concreta de una HU
+  (`/reqflow-api HU-01`). Sigue el orden API → Backend → Frontend → Test → Docs · Review
+  y no empieces una fase si la anterior no tiene su artefacto aprobado.
