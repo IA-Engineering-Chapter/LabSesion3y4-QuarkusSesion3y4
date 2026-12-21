@@ -1,0 +1,463 @@
+openapi: 3.1.0
+info:
+  title: Clientes - HU-01 Teléfono del cliente
+  version: 1.0.0-HU-01
+  description: |
+    Contrato propuesto para la HU-01. Contiene solo los endpoints de clientes que cambian: todos
+    ganan el campo opcional `phone`. Acompaña a `01-api-contrato.md`.
+
+    La API completa y ya implementada se consulta en `/q/openapi` con `./mvnw quarkus:dev`.
+servers:
+  - url: http://localhost:8080
+    description: Desarrollo local
+tags:
+  - name: Customers
+    description: Clientes
+security:
+  - sesion: []
+
+paths:
+  /api/customers:
+    get:
+      tags: [Customers]
+      operationId: findAllCustomers
+      summary: Lista los clientes paginados, con orden y filtros opcionales
+      description: |
+        Roles: `user` y `admin`. HU-01: cada cliente de `content` incluye `phone`.
+        No se puede filtrar ni ordenar por teléfono.
+      parameters:
+        - name: page
+          in: query
+          description: Página, desde 0
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          description: Elementos por página
+          schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, lastName, email, createdAt], default: createdAt }
+        - name: dir
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - name: name
+          in: query
+          description: Contiene, sin distinguir mayúsculas
+          schema: { type: string }
+        - name: lastName
+          in: query
+          description: Contiene, sin distinguir mayúsculas
+          schema: { type: string }
+        - name: email
+          in: query
+          description: Contiene, sin distinguir mayúsculas
+          schema: { type: string }
+        - name: createdFrom
+          in: query
+          description: Fecha de alta desde, incluida
+          schema: { type: string, format: date }
+        - name: createdTo
+          in: query
+          description: Fecha de alta hasta, incluida
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Página de clientes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageDtoCustomerDto' }
+              example:
+                content:
+                  - id: 12
+                    name: Ana
+                    lastName: Pérez
+                    email: ana@ejemplo.com
+                    phone: '+573001234567'
+                    createdAt: '2026-12-21T10:15:30.123456'
+                    updatedAt: null
+                  - id: 11
+                    name: Luis
+                    lastName: Gómez
+                    email: luis@ejemplo.com
+                    phone: null
+                    createdAt: '2026-12-20T09:00:00.000001'
+                    updatedAt: null
+                page: 0
+                size: 10
+                totalElements: 2
+                totalPages: 1
+        '400': { $ref: '#/components/responses/ParametroNoValido' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+    post:
+      tags: [Customers]
+      operationId: createCustomer
+      summary: Crea un cliente
+      description: 'Rol: `admin`. HU-01: acepta y devuelve `phone`.'
+      security:
+        - sesion: []
+          csrf: []
+      requestBody: { $ref: '#/components/requestBodies/Cliente' }
+      responses:
+        '201':
+          description: Cliente creado
+          headers:
+            Location:
+              description: Ruta del cliente creado
+              schema: { type: string, examples: [/api/customers/12] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerDto' }
+              example:
+                id: 12
+                name: Ana
+                lastName: Pérez
+                email: ana@ejemplo.com
+                phone: '+573001234567'
+                createdAt: '2026-12-21T10:15:30.123456'
+                updatedAt: null
+        '400': { $ref: '#/components/responses/ClienteNoValido' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '409': { $ref: '#/components/responses/EmailRepetido' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+  /api/customers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    get:
+      tags: [Customers]
+      operationId: findCustomerById
+      summary: Busca un cliente por id
+      description: 'Roles: `user` y `admin`. HU-01: la respuesta incluye `phone`.'
+      responses:
+        '200': { $ref: '#/components/responses/Cliente' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+    put:
+      tags: [Customers]
+      operationId: updateCustomer
+      summary: Actualiza un cliente
+      description: |
+        Rol: `admin`. HU-01: acepta y devuelve `phone`.
+
+        Reemplaza al cliente completo: si `phone` es `null`, es `""` o no se envía, se borra el
+        teléfono anterior.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody: { $ref: '#/components/requestBodies/Cliente' }
+      responses:
+        '200': { $ref: '#/components/responses/Cliente' }
+        '400': { $ref: '#/components/responses/ClienteNoValido' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/EmailRepetido' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+  /api/customers/email/{email}:
+    get:
+      tags: [Customers]
+      operationId: findCustomerByEmail
+      summary: Busca un cliente por email
+      description: 'Roles: `user` y `admin`. HU-01: la respuesta incluye `phone`.'
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Cliente' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+  /api/customers/search:
+    get:
+      tags: [Customers]
+      operationId: searchCustomersByName
+      summary: Busca clientes por nombre o apellido, sin distinguir mayúsculas
+      description: 'Roles: `user` y `admin`. HU-01: cada cliente incluye `phone`.'
+      parameters:
+        - name: term
+          in: query
+          required: true
+          description: Texto que contiene el nombre o el apellido
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Clientes encontrados; lista vacía si no hay ninguno
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CustomerDto' }
+        '400': { $ref: '#/components/responses/ParametroNoValido' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '500': { $ref: '#/components/responses/ErrorInesperado' }
+
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: JWT en una cookie HttpOnly que entrega `POST /api/auth/login`
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+      description: Mismo valor que la cookie `csrf-token` que entrega `GET /api/auth/csrf`
+
+  schemas:
+    CustomerDto:
+      type: object
+      required: [name, lastName, email]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Se ignora si se envía
+        name: { type: string, minLength: 1, maxLength: 80 }
+        lastName: { type: string, minLength: 1, maxLength: 80 }
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          description: Único entre los clientes
+        phone:
+          type: [string, 'null']
+          default: null
+          maxLength: 16
+          pattern: '^$|^\+?[0-9]{7,15}$'
+          description: |
+            Nuevo en la HU-01. Opcional y puede repetirse. `+` opcional al inicio y de 7 a 15
+            dígitos, sin espacios ni guiones. Una cadena vacía se guarda como `null`; en las
+            respuestas siempre está presente y nunca es una cadena vacía.
+          examples: ['+573001234567', '6011234567', null]
+        createdAt:
+          type: string
+          readOnly: true
+          description: Fecha y hora local de alta, sin zona horaria
+          examples: ['2026-12-21T10:15:30.123456']
+        updatedAt:
+          type: [string, 'null']
+          readOnly: true
+          description: Fecha y hora local de la última edición, sin zona horaria; `null` si no se ha editado
+          examples: ['2026-12-21T11:00:00.123456', null]
+
+    PageDtoCustomerDto:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/CustomerDto' }
+        page: { type: integer, format: int32 }
+        size: { type: integer, format: int32 }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer, format: int32 }
+
+    ErrorDto:
+      type: object
+      required: [status, error, message, path, timestamp]
+      properties:
+        status: { type: integer, format: int32 }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        timestamp:
+          type: string
+          description: Fecha y hora local, sin zona horaria
+        errors:
+          type: object
+          description: Solo en los errores de validación. Mensajes de cada campo que falló
+          additionalProperties:
+            type: array
+            items: { type: string }
+
+  requestBodies:
+    Cliente:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CustomerDto' }
+          examples:
+            conTelefono:
+              summary: Con teléfono
+              value: { name: Ana, lastName: Pérez, email: ana@ejemplo.com, phone: '+573001234567' }
+            sinTelefono:
+              summary: Sin teléfono
+              value: { name: Ana, lastName: Pérez, email: ana@ejemplo.com }
+            telefonoVacio:
+              summary: Teléfono vacío (se guarda como null)
+              value: { name: Ana, lastName: Pérez, email: ana@ejemplo.com, phone: '' }
+
+  responses:
+    Cliente:
+      description: Datos del cliente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CustomerDto' }
+          examples:
+            conTelefono:
+              summary: Con teléfono
+              value:
+                id: 12
+                name: Ana
+                lastName: Pérez
+                email: ana@ejemplo.com
+                phone: '+573001234567'
+                createdAt: '2026-12-21T10:15:30.123456'
+                updatedAt: null
+            sinTelefono:
+              summary: Sin teléfono
+              value:
+                id: 11
+                name: Luis
+                lastName: Gómez
+                email: luis@ejemplo.com
+                phone: null
+                createdAt: '2026-12-20T09:00:00.000001'
+                updatedAt: null
+
+    ClienteNoValido:
+      description: Datos no válidos, body vacío, JSON mal formado o token CSRF ausente o no válido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          examples:
+            telefonoNoValido:
+              summary: Teléfono con formato no válido
+              value:
+                status: 400
+                error: Solicitud inválida
+                message: Algunos datos no son válidos. Revisa los campos e inténtalo de nuevo.
+                path: /api/customers
+                timestamp: '2026-12-21T10:16:02.654321'
+                errors:
+                  phone:
+                    - El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones
+            bodyVacio:
+              summary: Body vacío
+              value:
+                status: 400
+                error: Solicitud inválida
+                message: Algunos datos no son válidos. Revisa los campos e inténtalo de nuevo.
+                path: /api/customers
+                timestamp: '2026-12-21T10:16:02.654321'
+                errors:
+                  customer:
+                    - Envía los datos del cliente
+            jsonMalFormado:
+              summary: JSON mal formado
+              value:
+                status: 400
+                error: Solicitud inválida
+                message: El cuerpo de la solicitud no es un JSON válido. Revisa el formato e inténtalo de nuevo.
+                path: /api/customers
+                timestamp: '2026-12-21T10:16:02.654321'
+            sinCsrf:
+              summary: Token CSRF ausente o no válido
+              value:
+                status: 400
+                error: Solicitud inválida
+                message: >-
+                  No pudimos verificar la solicitud: falta el token CSRF o no es válido. Pide uno nuevo
+                  en /api/auth/csrf y envíalo en la cabecera X-CSRF-TOKEN.
+                path: /api/customers
+                timestamp: '2026-12-21T10:16:02.654321'
+
+    ParametroNoValido:
+      description: Un parámetro de la consulta no es válido o falta `term`
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          example:
+            status: 400
+            error: Solicitud inválida
+            message: Algunos datos no son válidos. Revisa los campos e inténtalo de nuevo.
+            path: /api/customers
+            timestamp: '2026-12-21T10:16:02.654321'
+            errors:
+              sort:
+                - Solo se puede ordenar por name, lastName, email o createdAt
+
+    SinSesion:
+      description: Sin sesión o sesión expirada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          example:
+            status: 401
+            error: No autenticado
+            message: Debes iniciar sesión para continuar.
+            path: /api/customers
+            timestamp: '2026-12-21T10:16:02.654321'
+
+    SinPermiso:
+      description: El rol `user` no puede crear ni editar clientes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          example:
+            status: 403
+            error: Acceso denegado
+            message: No tienes permisos para realizar esta acción.
+            path: /api/customers
+            timestamp: '2026-12-21T10:16:02.654321'
+
+    NoEncontrado:
+      description: El cliente no existe
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          examples:
+            porId:
+              summary: Por id
+              value:
+                status: 404
+                error: No encontrado
+                message: No encontramos un cliente con el id 99.
+                path: /api/customers/99
+                timestamp: '2026-12-21T10:16:02.654321'
+            porEmail:
+              summary: Por email
+              value:
+                status: 404
+                error: No encontrado
+                message: No encontramos un cliente con el email nadie@ejemplo.com.
+                path: /api/customers/email/nadie@ejemplo.com
+                timestamp: '2026-12-21T10:16:02.654321'
+
+    EmailRepetido:
+      description: El email ya está registrado por otro cliente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          example:
+            status: 409
+            error: Conflicto
+            message: Ya existe un cliente registrado con el email ana@ejemplo.com.
+            path: /api/customers
+            timestamp: '2026-12-21T10:16:02.654321'
+
+    ErrorInesperado:
+      description: Error inesperado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorDto' }
+          example:
+            status: 500
+            error: Error interno
+            message: Ocurrió un error inesperado. Inténtalo de nuevo más tarde.
+            path: /api/customers
+            timestamp: '2026-12-21T10:16:02.654321'
