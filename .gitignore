@@ -44,5 +44,6 @@ nb-configuration.xml
 # TLS Certificates
 .certs/
 
-# Claude Code local settings
-.claude/settings.local.json
+# Claves PEM del JWT en prod (nunca versionarlas)
+keys/
+*.pem
