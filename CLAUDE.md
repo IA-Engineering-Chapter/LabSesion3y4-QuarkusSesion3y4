@@ -55,6 +55,10 @@ exceptions/    GlobalExceptionMapper (todo error es ErrorDto) y EmptyErrorRespon
   fechas mantiene `new XxxDto(id, ...)`. El password de `UserDto` es `@JsonProperty(access = WRITE_ONLY)` y se exige
   al crear con el grupo `UserDto.OnCreate` (`@ConvertGroup`).
 - **Mappers**: `toDto`, `toEntity`, `updateEntity` a mano; el hash del password lo hace el service.
+- **Teléfono del cliente (HU-01)**: `Customer.phone` (`varchar(16)`, nullable, no único) y
+  `CustomerDto.phone` con `@Pattern(^\+?[0-9]{7,15}$)`. El constructor compacto del record convierte
+  `""` en `null` *antes* de `@Valid`; solo espacios sigue siendo 400. Un `PUT` sin `phone` lo borra.
+  En prod (`validate`) la columna debe existir antes: `ALTER TABLE customers ADD COLUMN phone varchar(16);`.
 - **Listados paginados**: `GET` de la colección recibe un record de filtro con `@Valid @BeanParam`
   (`page` desde 0, `size` 1-100, `sort` y `dir` validados con lista blanca), el repository arma la
   consulta con `search(filter)` solo con los filtros que llegan, como parámetros, y el service
