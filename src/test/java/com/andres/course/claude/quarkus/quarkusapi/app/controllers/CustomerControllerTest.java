@@ -12,6 +12,8 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 
@@ -19,6 +21,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
@@ -32,6 +35,8 @@ import static org.hamcrest.Matchers.nullValue;
 class CustomerControllerTest {
 
     private static final String PATH = "/api/customers";
+    private static final String PHONE_MESSAGE =
+            "El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones";
 
     @Inject
     CustomerRepository repository;
@@ -330,6 +335,99 @@ class CustomerControllerTest {
                         + "Pide uno nuevo en /api/auth/csrf y envíalo en la cabecera X-CSRF-TOKEN."));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1234567", "123456789012345", "+1234567", "+123456789012345"})
+    void createWithValidPhoneReturnsItInEveryQuery(String phone) {
+        long id = given().contentType(ContentType.JSON)
+                .body(jsonWithPhone(phone))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .body("phone", is(phone))
+                .extract().jsonPath().getLong("id");
+
+        given().when().get(PATH).then().statusCode(200).body("content.phone", contains(phone));
+        given().when().get(PATH + "/" + id).then().statusCode(200).body("phone", is(phone));
+        given().when().get(PATH + "/email/ana@ejemplo.com").then().statusCode(200).body("phone", is(phone));
+        given().queryParam("term", "ana").when().get(PATH + "/search")
+                .then().statusCode(200).body("phone", contains(phone));
+    }
+
+    @Test
+    void customerWithoutPhoneReturnsNull() {
+        // Igual que un cliente registrado antes de existir el campo
+        long id = createAsAdmin("Ana", "Pérez", "ana@ejemplo.com");
+
+        given().when().get(PATH + "/" + id)
+                .then().statusCode(200)
+                .body("$", hasKey("phone"))
+                .body("phone", nullValue());
+    }
+
+    @Test
+    void createWithEmptyPhoneReturnsNull() {
+        given().contentType(ContentType.JSON).body(jsonWithPhone(""))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .body("$", hasKey("phone"))
+                .body("phone", nullValue());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"123456", "1234567890123456", "300-123-4567", "300 1234567", "3001234567 ", "   ",
+            "57+3001234567", "++573001234567", "telefono"})
+    void invalidPhoneReturns400AndSavesNothing(String phone) {
+        given().contentType(ContentType.JSON).body(jsonWithPhone(phone))
+                .when().post(PATH)
+                .then().statusCode(400)
+                .body("errors.keySet()", contains("phone"))
+                .body("errors.phone", contains(PHONE_MESSAGE));
+        given().when().get(PATH).then().body("content", hasSize(0));
+
+        long id = createWithPhone("3001234567");
+        given().contentType(ContentType.JSON).body(jsonWithPhone(phone))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(400)
+                .body("errors.phone", contains(PHONE_MESSAGE));
+        given().when().get(PATH + "/" + id).then().body("phone", is("3001234567"));
+    }
+
+    @Test
+    void updateChangesPhoneAndClearsItWhenEmptyNullOrMissing() {
+        long id = createWithPhone("3001234567");
+        String withNull = """
+                {"name": "Ana", "lastName": "Pérez", "email": "ana@ejemplo.com", "phone": null}
+                """;
+
+        for (String body : new String[]{jsonWithPhone(""), withNull, json("Ana", "Pérez", "ana@ejemplo.com")}) {
+            given().contentType(ContentType.JSON).body(jsonWithPhone("+573009999999"))
+                    .when().put(PATH + "/" + id)
+                    .then().statusCode(200).body("phone", is("+573009999999"));
+            given().contentType(ContentType.JSON).body(body)
+                    .when().put(PATH + "/" + id)
+                    .then().statusCode(200).body("phone", nullValue());
+            given().when().get(PATH + "/" + id).then().body("phone", nullValue());
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "user@ejemplo.com", roles = "user")
+    void userRoleSeesPhoneButCannotChangeIt() {
+        long id = QuarkusTransaction.requiringNew().call(() -> {
+            var customer = new Customer();
+            customer.setName("Ana");
+            customer.setLastName("Pérez");
+            customer.setEmail("ana@ejemplo.com");
+            customer.setPhone("3001234567");
+            repository.persist(customer);
+            return customer.getId();
+        });
+
+        given().contentType(ContentType.JSON).body(jsonWithPhone("3009999999"))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(403);
+        given().when().get(PATH + "/" + id).then().statusCode(200).body("phone", is("3001234567"));
+    }
+
     // Todas las peticiones de esta clase llevan el token CSRF
     private static RequestSpecification given() {
         return Csrf.given();
@@ -353,6 +451,20 @@ class CustomerControllerTest {
                 .when().post(PATH)
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
+    }
+
+    private long createWithPhone(String phone) {
+        return given().contentType(ContentType.JSON)
+                .body(jsonWithPhone(phone))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .extract().jsonPath().getLong("id");
+    }
+
+    private static String jsonWithPhone(String phone) {
+        return """
+                {"name": "Ana", "lastName": "Pérez", "email": "ana@ejemplo.com", "phone": "%s"}
+                """.formatted(phone);
     }
 
     private static String json(String name, String lastName, String email) {

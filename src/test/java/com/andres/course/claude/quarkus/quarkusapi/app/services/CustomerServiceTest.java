@@ -166,6 +166,39 @@ class CustomerServiceTest {
         assertThrows(NotFoundException.class, () -> service.delete(999_999L));
     }
 
+    @Test
+    void createKeepsPhoneAndAllowsRepeatingIt() {
+        CustomerDto ana = service.create(withPhone("ana@ejemplo.com", "+573001234567"));
+        CustomerDto luis = service.create(withPhone("luis@ejemplo.com", "+573001234567"));
+
+        assertEquals("+573001234567", ana.phone());
+        assertEquals("+573001234567", luis.phone());
+        assertEquals("+573001234567", repository.findById(ana.id()).getPhone());
+    }
+
+    @Test
+    void createWithoutPhoneOrWithEmptyPhoneStoresNull() {
+        CustomerDto without = service.create(newCustomer("Ana", "Pérez", "ana@ejemplo.com"));
+        CustomerDto empty = service.create(withPhone("luis@ejemplo.com", ""));
+
+        assertNull(repository.findById(without.id()).getPhone());
+        assertNull(repository.findById(empty.id()).getPhone());
+    }
+
+    @Test
+    void updateAddsChangesAndClearsPhone() {
+        Long id = service.create(newCustomer("Ana", "Pérez", "ana@ejemplo.com")).id();
+
+        assertEquals("3001234567", service.update(id, withPhone("ana@ejemplo.com", "3001234567")).phone());
+        assertEquals("+34600111222", service.update(id, withPhone("ana@ejemplo.com", "+34600111222")).phone());
+        assertNull(service.update(id, withPhone("ana@ejemplo.com", "")).phone());
+        assertNull(repository.findById(id).getPhone());
+    }
+
+    private static CustomerDto withPhone(String email, String phone) {
+        return new CustomerDto(null, "Ana", "Pérez", email, phone, null, null);
+    }
+
     private static CustomerDto newCustomer(String name, String lastName, String email) {
         return new CustomerDto(null, name, lastName, email);
     }

@@ -55,6 +55,10 @@ exceptions/    GlobalExceptionMapper (todo error es ErrorDto) y EmptyErrorRespon
   fechas mantiene `new XxxDto(id, ...)`. El password de `UserDto` es `@JsonProperty(access = WRITE_ONLY)` y se exige
   al crear con el grupo `UserDto.OnCreate` (`@ConvertGroup`).
 - **Mappers**: `toDto`, `toEntity`, `updateEntity` a mano; el hash del password lo hace el service.
+- **Teléfono del cliente (HU-01)**: `Customer.phone` (`varchar(16)`, nullable, no único) y
+  `CustomerDto.phone` con `@Pattern(^\+?[0-9]{7,15}$)`. El constructor compacto del record convierte
+  `""` en `null` *antes* de `@Valid`; solo espacios sigue siendo 400. Un `PUT` sin `phone` lo borra.
+  En prod (`validate`) la columna debe existir antes: `ALTER TABLE customers ADD COLUMN phone varchar(16);`.
 - **Listados paginados**: `GET` de la colección recibe un record de filtro con `@Valid @BeanParam`
   (`page` desde 0, `size` 1-100, `sort` y `dir` validados con lista blanca), el repository arma la
   consulta con `search(filter)` solo con los filtros que llegan, como parámetros, y el service
@@ -102,16 +106,39 @@ exceptions/    GlobalExceptionMapper (todo error es ErrorDto) y EmptyErrorRespon
 
 | Skill | Ubicación | Propósito |
 |---|---|---|
-| `quarkus-best-practices` | `.claude/skills/quarkus-best-practices/` | Genera el proyecto desde code.quarkus.io (Java 25, Maven, Quarkus LTS >= 3.40.1, jar) y crea o modifica sus capas: controllers, services (interface + Impl), repositories Panache, entities, DTO record, mappers y manejo global de errores (`GlobalExceptionMapper` + `ErrorDto`). Agrega bajo demanda Panache + PostgreSQL (`add-persistence`) y seguridad con JWT en cookie HttpOnly, roles y CSRF (`add-security`). |
+| `quarkus-best-practices` | `.claude/skills/quarkus-best-practices/` | Genera un proyecto Quarkus desde code.quarkus.io (Java 25, Maven, LTS, jar) y guía cómo crear o modificar entity, DTO, mapper, repository, service y controller. No cubre seguridad ni manejo de errores. |
+| `reqflow-api` | `.claude/skills/reqflow-api` → `.agents/skills/reqflow-api/SKILL.md` | Contrato: fija endpoints, esquemas, errores y roles antes de escribir código. Deja `01-api-contrato.md`. |
+| `reqflow-backend` | `.claude/skills/reqflow-backend` → `.agents/skills/reqflow-backend/SKILL.md` | Diseño e implementación del backend Quarkus a partir del contrato aprobado. Deja `02-backend-diseno.md` y el código. |
+| `reqflow-frontend` | `.claude/skills/reqflow-frontend` → `.agents/skills/reqflow-frontend/SKILL.md` | Diseño e implementación del frontend React: estados de UI y su componente. Deja `03-frontend-estados.md` y el código. |
+| `reqflow-test` | `.claude/skills/reqflow-test` → `.agents/skills/reqflow-test/SKILL.md` | Validación: matriz requisito → escenario → prueba → evidencia. Deja `04-test-matriz.md`. |
+| `reqflow-docs-review` | `.claude/skills/reqflow-docs-review` → `.agents/skills/reqflow-docs-review/SKILL.md` | Registro y decisión final: decisiones, runbook, hallazgos y aprobación. Deja `05-decision.md`. |
 
-La carpeta es un symlink a `../2-quarkus-arc/.claude/skills/quarkus-best-practices`, la única
-fuente de la verdad: cualquier cambio al skill se hace en `2-quarkus-arc`, nunca copiando archivos aquí.
+Los `reqflow-*` son los Templates del SDLC de ReqFlow. Se ejecutan solo cuando el usuario los pide
+(`/reqflow-api HU-01`) y sus artefactos van en `docs/sdlc/HU-XX/` del repositorio del backend. Vienen de
+`IA-Engineering-Chapter/reqflow-skills` (versión fijada en `skills-lock.json`): se cambian allí y se
+actualizan con `npx skills update`, nunca editando la copia instalada.
+
+`quarkus-best-practices` está versionada en este repositorio: sus cambios se hacen directamente en
+`.claude/skills/quarkus-best-practices/`.
+
+**Este archivo y el código existente mandan sobre `quarkus-best-practices`.** La skill describe un proyecto
+nuevo y difiere de esta API; aquí no apliques de ella:
+
+| Tema | La skill dice | Esta API usa |
+|---|---|---|
+| Esquema en dev | `drop-and-create` con Dev Services | `update` contra Supabase, compartida con prod: **nunca `drop-and-create` en dev, borraría los datos** |
+| Repository | interface + `Impl` vacía | una sola clase `PanacheRepository` |
+| Service | una clase | interface + `Impl` |
+| Packages | `models/entities`, `models/dtos`, `models/mappers` | `entities`, `models/dto`, `mappers` |
+| Auditoría en el DTO | excluye `createdAt`/`updatedAt` | los devuelve como `READ_ONLY` |
 
 ## Skill trigger rules
 
 - Usa `quarkus-best-practices` cuando el usuario pida crear una API básica, un microservicio o un proyecto con Quarkus.
 - Usa `quarkus-best-practices` cuando el usuario pida crear, agregar o modificar un entity, DTO, mapper, repository, service, controller o endpoint REST.
-- Usa `quarkus-best-practices` cuando el usuario pida agregar persistencia (Hibernate ORM Panache, PostgreSQL), por comando (`add-persistence`) o en lenguaje natural ("quiero agregar Panache con Postgres"). Este proyecto ya la tiene.
-- Usa `quarkus-best-practices` cuando el usuario pida seguridad (login, usuarios, roles, JWT, CSRF) o `add-security`. Este proyecto ya la tiene.
-- Antes de escribir una capa, lee `references/layer-templates.md` del skill (y `references/security-templates.md` para la seguridad).
+- Para seguridad (login, usuarios, roles, JWT, CSRF) no hay skill: sigue la sección Seguridad de este archivo y el código de `security/`, `AuthController` y `AuthFlowTest`.
+- Antes de escribir una capa, lee un recurso existente (`Customer`) y las convenciones de este archivo; `references/layer-templates.md` de la skill es solo un apoyo.
 - Para ejecutar la aplicación localmente usa siempre `./mvnw quarkus:dev`.
+- Usa un Template `reqflow-*` solo cuando el usuario pida una fase concreta de una HU
+  (`/reqflow-api HU-01`). Sigue el orden API → Backend → Frontend → Test → Docs · Review
+  y no empieces una fase si la anterior no tiene su artefacto aprobado.

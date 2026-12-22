@@ -110,6 +110,12 @@ Todos los endpoints de `/api/customers` y `/api/users` requieren sesión (ver [S
 
 El email es único: si ya está registrado por otro cliente, la API responde **409**.
 
+El cliente tiene un teléfono opcional, `phone` (HU-01): `+` opcional y de 7 a 15 dígitos, sin espacios ni
+guiones (`^\+?[0-9]{7,15}$`). Puede repetirse entre clientes. Al enviar, `null`, `""` o el campo ausente
+guardan `null` (en un `PUT` borran el teléfono anterior); otro formato responde **400** con `errors.phone`.
+Las respuestas siempre incluyen `phone`, con su valor o `null`. No se filtra ni se ordena por teléfono.
+Detalle en [`docs/sdlc/HU-01/01-api-contrato.md`](docs/sdlc/HU-01/01-api-contrato.md).
+
 ### Paginación, orden y filtros
 
 `GET /api/customers` y `GET /api/users` devuelven una página:
@@ -218,7 +224,7 @@ Ejemplo:
 ```bash
 curl -i -X POST http://localhost:8080/api/customers \
   -H "Content-Type: application/json" \
-  -d '{"name": "Ana", "lastName": "Pérez", "email": "ana@ejemplo.com"}'
+  -d '{"name": "Ana", "lastName": "Pérez", "email": "ana@ejemplo.com", "phone": "+573001234567"}'
 ```
 
 ## Arquitectura
@@ -282,6 +288,8 @@ El jar usa el perfil `prod`. Antes de la primera ejecución:
    defínelas como variables de entorno. El jar necesita toda la carpeta `target/quarkus-app/`.
 
 3. **Esquema.** En prod se valida (`validate`): las tablas `customers` y `users` deben existir antes.
+   Desde la HU-01, `customers` necesita la columna `phone`; si la base es anterior, aplícala antes de
+   arrancar el jar: `ALTER TABLE customers ADD COLUMN phone varchar(16);`.
    Hoy dev y prod comparten la base de Supabase, así que `quarkus:dev` (con `update`) las crea y las
    modifica también para prod.
 
