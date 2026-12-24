@@ -1,0 +1,33 @@
+name: Historia de usuario
+description: Una HU que recorre las fases API, Backend, Frontend, Test y Review
+title: "HU-XX: "
+labels: [HU]
+body:
+  - type: textarea
+    id: historia
+    attributes:
+      label: Historia
+      placeholder: Como <rol>, quiero <acción> para <beneficio>.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Uno por línea, numerados. La fase Test los convierte en escenarios.
+    validations:
+      required: true
+  - type: textarea
+    id: reglas
+    attributes:
+      label: Reglas de negocio y restricciones
+  - type: checkboxes
+    id: fases
+    attributes:
+      label: Avance por fase
+      options:
+        - label: "API: contrato (01-api-contrato.md)"
+        - label: "Backend: diseño e implementación (02-backend-diseno.md)"
+        - label: "Frontend: estados de UI (03-frontend-estados.md)"
+        - label: "Test: matriz y evidencia (04-test-matriz.md)"
+        - label: "Docs · Review: decisión final (05-decision.md)"
