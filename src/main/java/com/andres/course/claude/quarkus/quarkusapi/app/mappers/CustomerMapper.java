@@ -13,7 +13,7 @@ public class CustomerMapper {
             return null;
         }
         return new CustomerDto(entity.getId(), entity.getName(), entity.getLastName(), entity.getEmail(),
-                entity.getCreatedAt(), entity.getUpdatedAt());
+                entity.getPhone(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 
     // dto -> entity
@@ -31,5 +31,6 @@ public class CustomerMapper {
         entity.setName(dto.name());
         entity.setLastName(dto.lastName());
         entity.setEmail(dto.email());
+        entity.setPhone(dto.phone());
     }
 }

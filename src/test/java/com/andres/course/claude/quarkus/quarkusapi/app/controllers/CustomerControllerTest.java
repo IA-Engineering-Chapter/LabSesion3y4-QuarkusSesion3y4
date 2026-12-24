@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -32,6 +33,7 @@ import static org.hamcrest.Matchers.nullValue;
 class CustomerControllerTest {
 
     private static final String PATH = "/api/customers";
+    private static final String PHONE_SCHEMA = "components.schemas.CustomerDto.properties.phone";
 
     @Inject
     CustomerRepository repository;
@@ -59,6 +61,87 @@ class CustomerControllerTest {
 
         long id = response.jsonPath().getLong("id");
         assertThat(response.header("Location"), endsWith(PATH + "/" + id));
+    }
+
+    @Test
+    void createAcceptsValidPhonesAndAllowsRepeats() {
+        createWithPhone("Ana", "Pérez", "ana.phone7@ejemplo.com", "3001234");
+        createWithPhone("Luis", "Soto", "luis.phone15@ejemplo.com", "+573001234567890");
+        createWithPhone("Marta", "Gómez", "marta.phone-repeat@ejemplo.com", "3001234");
+
+        given().when().get(PATH)
+                .then().statusCode(200)
+                .body("content.phone", containsInAnyOrder("3001234", "+573001234567890", "3001234"));
+    }
+
+    @Test
+    void createNormalizesMissingNullAndEmptyPhoneToNull() {
+        long missing = create("Ana", "Pérez", "ana.missing-phone@ejemplo.com");
+        given().when().get(PATH + "/" + missing).then().statusCode(200).body("phone", nullValue());
+
+        long nullPhone = createWithPhoneRaw("Luis", "Soto", "luis.null-phone@ejemplo.com", "null");
+        given().when().get(PATH + "/" + nullPhone).then().statusCode(200).body("phone", nullValue());
+
+        long emptyPhone = createWithPhoneRaw("Marta", "Gómez", "marta.empty-phone@ejemplo.com", "\"\"");
+        given().when().get(PATH + "/" + emptyPhone).then().statusCode(200).body("phone", nullValue());
+    }
+
+    @Test
+    void updateAddsChangesAndClearsPhone() {
+        long id = createWithPhone("Ana", "Pérez", "ana.update-phone@ejemplo.com", "3001234");
+
+        given().contentType(ContentType.JSON)
+                .body(jsonWithPhone("Ana", "Pérez", "ana.update-phone@ejemplo.com", "+573001234567890"))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(200).body("phone", is("+573001234567890"));
+
+        given().when().get(PATH + "/" + id).then().statusCode(200)
+                .body("phone", is("+573001234567890"));
+
+        given().contentType(ContentType.JSON)
+                .body(jsonWithPhoneRaw("Ana", "Pérez", "ana.update-phone@ejemplo.com", "\"\""))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(200).body("phone", nullValue());
+
+        given().when().get(PATH + "/" + id).then().statusCode(200).body("phone", nullValue());
+
+        given().contentType(ContentType.JSON)
+                .body(jsonWithPhoneRaw("Ana", "Pérez", "ana.update-phone@ejemplo.com", "null"))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(200).body("phone", nullValue());
+
+        given().contentType(ContentType.JSON)
+                .body(json("Ana", "Pérez", "ana.update-phone@ejemplo.com"))
+                .when().put(PATH + "/" + id)
+                .then().statusCode(200).body("phone", nullValue());
+    }
+
+    @Test
+    void invalidPhonesReturnExactFieldErrorAndDoNotChangeData() {
+        String[] invalidPhones = {"300123", "3001234567890123", "300 1234", "300-1234",
+                "abc1234567", "٣٠٠١٢٣٤٥٦٧", "++300123456", "300+123456"};
+
+        for (String invalidPhone : invalidPhones) {
+            given().contentType(ContentType.JSON)
+                    .body(jsonWithPhone("Ana", "Pérez", "invalid." + invalidPhonesHash(invalidPhone) + "@ejemplo.com", invalidPhone))
+                    .when().post(PATH)
+                    .then().statusCode(400)
+                    .body("message", is("Algunos datos no son válidos. Revisa los campos e inténtalo de nuevo."))
+                    .body("errors.phone", contains("El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones"));
+        }
+
+        assertThat(repository.count(), is(0L));
+
+        long id = createWithPhone("Ana", "Pérez", "ana.invalid-put@ejemplo.com", "3001234");
+        for (String invalidPhone : invalidPhones) {
+            given().contentType(ContentType.JSON)
+                    .body(jsonWithPhone("Ana", "Pérez", "ana.invalid-put@ejemplo.com", invalidPhone))
+                    .when().put(PATH + "/" + id)
+                    .then().statusCode(400)
+                    .body("errors.phone", contains("El teléfono debe tener entre 7 y 15 dígitos, con + opcional al inicio y sin espacios ni guiones"));
+
+            given().when().get(PATH + "/" + id).then().statusCode(200).body("phone", is("3001234"));
+        }
     }
 
     @Test
@@ -293,13 +376,16 @@ class CustomerControllerTest {
 
     @Test
     @TestSecurity(user = "user@ejemplo.com", roles = "user")
-    void userRoleCanListSearchAndRead() {
-        long id = createAsAdmin("Ana", "Pérez", "ana@ejemplo.com");
+    void userRoleCanListSearchAndReadPhones() {
+        long id = createAsAdmin("Ana", "Pérez", "ana@ejemplo.com", "3001234");
 
-        given().when().get(PATH).then().statusCode(200).body("content", hasSize(1));
-        given().when().get(PATH + "/" + id).then().statusCode(200);
-        given().queryParam("term", "ana").when().get(PATH + "/search").then().statusCode(200);
-        given().when().get(PATH + "/email/ana@ejemplo.com").then().statusCode(200);
+        given().when().get(PATH).then().statusCode(200).body("content", hasSize(1)).body("content.phone", contains("3001234"));
+        given().when().get(PATH + "/" + id).then().statusCode(200).body("phone", is("3001234"));
+        given().queryParam("term", "ana").when().get(PATH + "/search").then().statusCode(200).body("phone", contains("3001234"));
+        given().when().get(PATH + "/email/ana@ejemplo.com").then().statusCode(200).body("phone", is("3001234"));
+
+        long withoutPhone = createAsAdmin("Luis", "Soto", "luis@ejemplo.com", null);
+        given().when().get(PATH + "/" + withoutPhone).then().statusCode(200).body("phone", nullValue());
     }
 
     @Test
@@ -320,6 +406,26 @@ class CustomerControllerTest {
     }
 
     @Test
+    void openApiDocumentsPhoneFormatAndNulability() {
+        // OpenAPI 3.1: un campo nullable se publica como type [string, "null"], no como nullable: true
+        given().queryParam("format", "json")
+                .when().get("/q/openapi")
+                .then().statusCode(200)
+                .body(PHONE_SCHEMA + ".type", containsInAnyOrder("string", "null"))
+                .body(PHONE_SCHEMA + ".pattern", is("^\\+?[0-9]{7,15}$"))
+                .body(PHONE_SCHEMA + ".maxLength", is(16))
+                .body(PHONE_SCHEMA + ".description", containsString("omitirlo, enviarlo null"));
+    }
+
+    @Test
+    void sortByPhoneReturnsExistingWhitelistError() {
+        given().queryParam("sort", "phone")
+                .when().get(PATH)
+                .then().statusCode(400)
+                .body("errors.sort", contains("Solo se puede ordenar por name, lastName, email o createdAt"));
+    }
+
+    @Test
     void writeWithoutCsrfTokenReturns400() {
         RestAssured.given().contentType(ContentType.JSON)
                 .body(json("Ana", "Pérez", "ana@ejemplo.com"))
@@ -337,11 +443,16 @@ class CustomerControllerTest {
 
     // Inserta directo en la base, sin pasar por la seguridad del endpoint
     private long createAsAdmin(String name, String lastName, String email) {
+        return createAsAdmin(name, lastName, email, null);
+    }
+
+    private long createAsAdmin(String name, String lastName, String email, String phone) {
         return QuarkusTransaction.requiringNew().call(() -> {
             var customer = new Customer();
             customer.setName(name);
             customer.setLastName(lastName);
             customer.setEmail(email);
+            customer.setPhone(phone);
             repository.persist(customer);
             return customer.getId();
         });
@@ -355,9 +466,41 @@ class CustomerControllerTest {
                 .extract().jsonPath().getLong("id");
     }
 
+    private long createWithPhone(String name, String lastName, String email, String phone) {
+        return given().contentType(ContentType.JSON)
+                .body(jsonWithPhone(name, lastName, email, phone))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .extract().jsonPath().getLong("id");
+    }
+
+    private long createWithPhoneRaw(String name, String lastName, String email, String phoneJson) {
+        return given().contentType(ContentType.JSON)
+                .body(jsonWithPhoneRaw(name, lastName, email, phoneJson))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .extract().jsonPath().getLong("id");
+    }
+
     private static String json(String name, String lastName, String email) {
         return """
                 {"name": "%s", "lastName": "%s", "email": "%s"}
                 """.formatted(name, lastName, email);
+    }
+
+    private static String jsonWithPhone(String name, String lastName, String email, String phone) {
+        return """
+                {"name": "%s", "lastName": "%s", "email": "%s", "phone": "%s"}
+                """.formatted(name, lastName, email, phone);
+    }
+
+    private static String jsonWithPhoneRaw(String name, String lastName, String email, String phoneJson) {
+        return """
+                {"name": "%s", "lastName": "%s", "email": "%s", "phone": %s}
+                """.formatted(name, lastName, email, phoneJson);
+    }
+
+    private static int invalidPhonesHash(String phone) {
+        return phone.hashCode();
     }
 }

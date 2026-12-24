@@ -28,6 +28,10 @@ public class Customer {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
+    // Teléfono opcional: permite valores repetidos y se conserva null cuando no existe
+    @Column(length = 16)
+    private String phone;
+
     // Auditoría: se completan solos al insertar y al actualizar
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -75,6 +79,14 @@ public class Customer {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public LocalDateTime getCreatedAt() {
