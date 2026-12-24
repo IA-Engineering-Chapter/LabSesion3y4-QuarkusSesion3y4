@@ -45,7 +45,9 @@ context: |
   dev y prod comparten la base de Supabase y prod usa validate: nunca arrancar quarkus:dev con un cambio de
   modelo sin avisar, y toda columna nueva debe ser nullable y llevar su ALTER TABLE en design.md.
   No romper clientes actuales: un campo nuevo es opcional.
-  Escribir todos los artefactos en espanol.
+  Escribir el contenido de los artefactos en espanol, pero dejar en ingles los encabezados de las plantillas
+  de OpenSpec (Why, What Changes, Capabilities, Impact, Context, Goals / Non-Goals, Decisions, Risks / Trade-offs, Tasks)
+  y las palabras clave de los specs (Requirement, Scenario, WHEN, THEN, MUST).
 
 rules:
   proposal:
@@ -56,3 +58,4 @@ rules:
     - Cubrir lo que pide la fase Backend de ReqFlow - logica por capa, modelo de datos con SQL y plan de seguridad.
   tasks:
     - Tareas pequenas y verificables en el orden entity, repository, DTO, mapper, service, controller; una prueba por escenario.
+    - Cada tarea produce un cambio de código o de documentación que cabe en un commit; nada de tareas de solo "confirmar" o "revisar".
