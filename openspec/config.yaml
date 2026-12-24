@@ -59,3 +59,8 @@ rules:
   tasks:
     - Tareas pequenas y verificables en el orden entity, repository, DTO, mapper, service, controller; una prueba por escenario.
     - Cada tarea produce un cambio de código o de documentación que cabe en un commit; nada de tareas de solo "confirmar" o "revisar".
+
+operations:
+  apply:
+    guidance:
+      - Modificar solo archivos de este repositorio (backend Quarkus). El frontend React es otra fase y otro repositorio.
