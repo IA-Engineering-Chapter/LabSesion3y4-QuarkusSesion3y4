@@ -3,10 +3,10 @@
 ## Alcance y entradas
 
 - Issue: HU-02, #4.
-- Especificación backend: `openspec/changes/hu-02-telefono-cliente/specs/customer-phone/spec.md`.
-- Diseño backend: `openspec/changes/hu-02-telefono-cliente/design.md`.
-- Diseño frontend reemplazante: `../ReactSesion3y4/openspec/changes/hu-02-telefono-cliente/design.md`.
-- Especificación frontend reemplazante: `../ReactSesion3y4/openspec/changes/hu-02-telefono-cliente/specs/customer-phone/spec.md`.
+- Especificación backend: [`openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/specs/customer-phone/spec.md`](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/specs/customer-phone/spec.md); consolidada en [`openspec/specs/customer-phone/spec.md`](../../../openspec/specs/customer-phone/spec.md).
+- Diseño backend: [`openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md`](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md).
+- Diseño frontend reemplazante: [`ReactSesion3y4: openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md`](https://github.com/IA-Engineering-Chapter/LabSesion3y4-ReactSesion3y4/blob/42b6902/openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md).
+- Especificación frontend reemplazante: [`ReactSesion3y4: openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/specs/customer-phone/spec.md`](https://github.com/IA-Engineering-Chapter/LabSesion3y4-ReactSesion3y4/blob/42b6902/openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/specs/customer-phone/spec.md); consolidada en [`openspec/specs/customer-phone/spec.md`](https://github.com/IA-Engineering-Chapter/LabSesion3y4-ReactSesion3y4/blob/42b6902/openspec/specs/customer-phone/spec.md).
 - Responsable de revisión: QA/implementador independiente.
 - Fecha de ejecución: 2026-12-24.
 
