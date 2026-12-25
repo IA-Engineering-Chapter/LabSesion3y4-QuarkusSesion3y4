@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "reqflow-api": {
+      "commit": "839738ee4c3914e89c7fca2cdbe8fed5da8a1452",
+      "computedHash": "aad7776871fd2c908f2a2f7f4045abad40a19584c859b01484ffda9587e9a029",
+      "skillPath": "skills/reqflow-api/SKILL.md",
+      "source": "IA-Engineering-Chapter/reqflow-skills",
+      "sourceType": "github"
+    },
+    "reqflow-backend": {
+      "commit": "839738ee4c3914e89c7fca2cdbe8fed5da8a1452",
+      "computedHash": "278df68baefdeb3625337360a65764864fa0c53683896de93ef66cbc7c9429d4",
+      "skillPath": "skills/reqflow-backend/SKILL.md",
+      "source": "IA-Engineering-Chapter/reqflow-skills",
+      "sourceType": "github"
+    },
+    "reqflow-docs-review": {
+      "commit": "839738ee4c3914e89c7fca2cdbe8fed5da8a1452",
+      "computedHash": "1f4df62d32225d39ab3048f1a349aee221d05b6c5a6a885e5a5cc7937cfa3eb6",
+      "skillPath": "skills/reqflow-docs-review/SKILL.md",
+      "source": "IA-Engineering-Chapter/reqflow-skills",
+      "sourceType": "github"
+    },
+    "reqflow-frontend": {
+      "commit": "839738ee4c3914e89c7fca2cdbe8fed5da8a1452",
+      "computedHash": "e74605d378928e98d7afd4c2a0cc5cf6d6abaa938bc91ab686a6a1dd45a55d7b",
+      "skillPath": "skills/reqflow-frontend/SKILL.md",
+      "source": "IA-Engineering-Chapter/reqflow-skills",
+      "sourceType": "github"
+    },
+    "reqflow-test": {
+      "commit": "839738ee4c3914e89c7fca2cdbe8fed5da8a1452",
+      "computedHash": "dab02d6f64c9cdae53e495cc5c97c9de2fb8416157c01ea0701146a164629473",
+      "skillPath": "skills/reqflow-test/SKILL.md",
+      "source": "IA-Engineering-Chapter/reqflow-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

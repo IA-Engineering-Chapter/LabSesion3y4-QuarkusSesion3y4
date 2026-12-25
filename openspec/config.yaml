@@ -1,0 +1,66 @@
+schema: spec-driven
+githubCopilot:
+  cloudAgent: false
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+
+# Contexto que el agente no puede deducir leyendo el codigo
+context: |
+  API REST de clientes con Quarkus 3.40 LTS y Java 25. Lee CLAUDE.md antes de proponer: sus convenciones
+  mandan sobre cualquier skill.
+  Proceso ReqFlow: cada HU es una issue del repo. El contrato aprobado de la HU esta en
+  docs/sdlc/HU-XX/01-api-contrato.md y es la entrada obligatoria del cambio; no se cambia sin avisar.
+  Errores siempre como ErrorDto JSON: 400 validacion, 401 sin sesion, 403 sin rol, 404 no existe, 409 conflicto.
+  Roles: user solo lee clientes; admin hace el CRUD. Escrituras con CSRF (X-CSRF-TOKEN).
+  dev y prod comparten la base de Supabase y prod usa validate: nunca arrancar quarkus:dev con un cambio de
+  modelo sin avisar, y toda columna nueva debe ser nullable y llevar su ALTER TABLE en design.md.
+  No romper clientes actuales: un campo nuevo es opcional.
+  Escribir el contenido de los artefactos en espanol, pero dejar en ingles los encabezados de las plantillas
+  de OpenSpec (Why, What Changes, Capabilities, Impact, Context, Goals / Non-Goals, Decisions, Risks / Trade-offs, Tasks)
+  y las palabras clave de los specs (Requirement, Scenario, WHEN, THEN, MUST).
+
+rules:
+  proposal:
+    - Enlazar la issue de la HU y separar alcance y fuera de alcance.
+  specs:
+    - Cada criterio de aceptacion con al menos un escenario WHEN/THEN observable por HTTP (status y mensaje).
+  design:
+    - Cubrir lo que pide la fase Backend de ReqFlow - logica por capa, modelo de datos con SQL y plan de seguridad.
+  tasks:
+    - Tareas pequenas y verificables en el orden entity, repository, DTO, mapper, service, controller; una prueba por escenario.
+    - Cada tarea produce un cambio de código o de documentación que cabe en un commit; nada de tareas de solo "confirmar" o "revisar".
+
+operations:
+  apply:
+    guidance:
+      - Modificar solo archivos de este repositorio (backend Quarkus). El frontend React es otra fase y otro repositorio.

@@ -1,6 +1,7 @@
 package com.andres.course.claude.quarkus.quarkusapi.app.services;
 
 import com.andres.course.claude.quarkus.quarkusapi.app.entities.Customer;
+import com.andres.course.claude.quarkus.quarkusapi.app.mappers.CustomerMapper;
 import com.andres.course.claude.quarkus.quarkusapi.app.models.dto.CustomerDto;
 import com.andres.course.claude.quarkus.quarkusapi.app.models.dto.CustomerFilter;
 import com.andres.course.claude.quarkus.quarkusapi.app.models.dto.PageDto;
@@ -32,6 +33,9 @@ class CustomerServiceTest {
     @Inject
     CustomerRepository repository;
 
+    @Inject
+    CustomerMapper mapper;
+
     @Test
     void createPersistsCustomerAndFillsCreatedAt() {
         CustomerDto created = service.create(newCustomer("Ana", "Pérez", "ana@ejemplo.com"));
@@ -44,6 +48,60 @@ class CustomerServiceTest {
         Customer entity = repository.findById(created.id());
         assertNotNull(entity.getCreatedAt());
         assertNull(entity.getUpdatedAt());
+    }
+
+    @Test
+    void phoneIsNullableRepeatableAndMapped() {
+        Customer first = new Customer();
+        first.setName("Ana");
+        first.setLastName("Pérez");
+        first.setEmail("ana.phone@ejemplo.com");
+        first.setPhone("+573001234567");
+
+        Customer second = new Customer();
+        second.setName("Luis");
+        second.setLastName("Soto");
+        second.setEmail("luis.phone@ejemplo.com");
+        second.setPhone("+573001234567");
+
+        repository.persist(first, second);
+        repository.flush();
+
+        assertEquals("+573001234567", repository.findById(first.getId()).getPhone());
+        assertEquals("+573001234567", repository.findById(second.getId()).getPhone());
+
+        Customer withoutPhone = new Customer();
+        withoutPhone.setName("Marta");
+        withoutPhone.setLastName("Gómez");
+        withoutPhone.setEmail("marta.phone@ejemplo.com");
+        repository.persistAndFlush(withoutPhone);
+
+        assertNull(repository.findById(withoutPhone.getId()).getPhone());
+        assertEquals("+573001234567", mapper.toDto(first).phone());
+        assertNull(mapper.toDto(withoutPhone).phone());
+
+        Customer mapped = mapper.toEntity(new CustomerDto(null, "Eva", "Díaz", "eva.phone@ejemplo.com", "3001234567"));
+        assertEquals("3001234567", mapped.getPhone());
+    }
+
+    @Test
+    void updateReplacesAddsAndClearsPhone() {
+        CustomerDto created = service.create(new CustomerDto(null, "Ana", "Pérez", "ana.phone-update@ejemplo.com", null));
+
+        CustomerDto withPhone = service.update(created.id(),
+                new CustomerDto(null, "Ana", "Pérez", "ana.phone-update@ejemplo.com", "3001234567"));
+        assertEquals("3001234567", repository.findById(created.id()).getPhone());
+        assertEquals("3001234567", withPhone.phone());
+
+        CustomerDto changed = service.update(created.id(),
+                new CustomerDto(null, "Ana", "Pérez", "ana.phone-update@ejemplo.com", "+573001234567"));
+        assertEquals("+573001234567", repository.findById(created.id()).getPhone());
+        assertEquals("+573001234567", changed.phone());
+
+        CustomerDto cleared = service.update(created.id(),
+                new CustomerDto(null, "Ana", "Pérez", "ana.phone-update@ejemplo.com", ""));
+        assertNull(repository.findById(created.id()).getPhone());
+        assertNull(cleared.phone());
     }
 
     @Test
