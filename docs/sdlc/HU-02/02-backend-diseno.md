@@ -20,7 +20,7 @@ remite al change, que es la fuente de verdad. No repite su contenido.
 | Cambio en el modelo de datos y SQL | [`design.md` › Decisions 1 y Migration Plan](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md#migration-plan) |
 | Plan de seguridad | [`design.md` › Decisions 5](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/design.md#decisions) |
 | Requisitos y escenarios | [`specs/customer-phone/spec.md`](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/specs/customer-phone/spec.md), consolidado en [`openspec/specs/customer-phone/spec.md`](../../../openspec/specs/customer-phone/spec.md) |
-| Tareas | [`tasks.md`](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/tasks.md): 19/19 cerradas |
+| Tareas | [`tasks.md`](../../../openspec/changes/archive/2026-12-24-hu-02-telefono-cliente/tasks.md): 13/13 cerradas, en 7 grupos |
 | Evidencia | [`04-test-matriz.md`](04-test-matriz.md) y la sección 4 de este documento |
 
 ## 1. Lógica por capa
